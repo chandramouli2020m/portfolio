@@ -1,3 +1,4 @@
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
@@ -27,8 +28,12 @@ export const config = {
   gmailAppPassword: (process.env.GMAIL_APP_PASSWORD || '').trim(),
   resendApiKey: (process.env.RESEND_API_KEY || '').trim(),
   resendFrom: (process.env.RESEND_FROM || 'onboarding@resend.dev').trim(),
-  dataDir: isVercel ? '/tmp/portfolio-data' : path.join(ROOT_DIR, 'server', 'data'),
-  uploadsDir: isVercel ? '/tmp/portfolio-uploads' : path.join(ROOT_DIR, 'server', 'uploads'),
+  dataDir: isVercel
+    ? path.join(os.tmpdir(), 'portfolio-data')
+    : path.join(ROOT_DIR, 'server', 'data'),
+  uploadsDir: isVercel
+    ? path.join(os.tmpdir(), 'portfolio-uploads')
+    : path.join(ROOT_DIR, 'server', 'uploads'),
   distDir: path.join(ROOT_DIR, 'dist'),
 };
 
