@@ -147,6 +147,30 @@ const upload = multer({
   },
 });
 
+const resumeUpload = multer({
+  storage: config.isVercel
+    ? multer.memoryStorage()
+    : multer.diskStorage({
+        destination: (_req, _file, cb) => {
+          cb(null, config.uploadsDir);
+        },
+        filename: (_req, _file, cb) => {
+          cb(null, `resume-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.pdf`);
+        },
+      }),
+  limits: { fileSize: config.isVercel ? 3.5 * 1024 * 1024 : 10 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const isPdf =
+      file.mimetype === 'application/pdf' ||
+      (file.originalname || '').toLowerCase().endsWith('.pdf');
+    if (isPdf) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only PDF files (.pdf) are allowed.'));
+    }
+  },
+});
+
 app.use('/uploads', express.static(config.uploadsDir));
 
 app.get('/api/health', (_req, res) => {
@@ -189,6 +213,23 @@ app.post('/api/upload', requireAdmin, (req, res) => {
       return res.status(400).json({ error: 'No image file provided.' });
     }
     return res.json({ url: `/uploads/${req.file.filename}` });
+  });
+});
+
+app.post('/api/upload-resume', requireAdmin, (req, res) => {
+  resumeUpload.single('file')(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({ error: err.message || 'Resume upload failed.' });
+    }
+    if (!req.file) {
+      return res.status(400).json({ error: 'No PDF file provided.' });
+    }
+    const name = req.file.originalname || 'Chandra_Mouli_KA_Resume.pdf';
+    if (req.file.buffer) {
+      const dataUrl = `data:application/pdf;base64,${req.file.buffer.toString('base64')}`;
+      return res.json({ url: dataUrl, name });
+    }
+    return res.json({ url: `/uploads/${req.file.filename}`, name });
   });
 });
 

@@ -28,7 +28,7 @@ function sanitizePortfolio(input) {
       : base.profile.photoFraming;
 
   return {
-    version: 6,
+    version: 7,
     updatedAt: new Date().toISOString(),
     profile: {
       name: String(profileInput.name ?? base.profile.name),
@@ -45,6 +45,8 @@ function sanitizePortfolio(input) {
       summary: String(profileInput.summary ?? base.profile.summary),
       photoUrl: String(profileInput.photoUrl ?? ''),
       photoFraming: framing,
+      resumePdfUrl: String(profileInput.resumePdfUrl ?? ''),
+      resumePdfName: String(profileInput.resumePdfName ?? ''),
     },
     sectionTitles: {
       education: String(
@@ -136,7 +138,7 @@ export async function readPortfolio() {
     const raw = await fs.readFile(PORTFOLIO_FILE, 'utf8');
     const parsed = JSON.parse(raw);
     const sanitized = sanitizePortfolio(parsed);
-    if ((Number(parsed?.version) || 1) < 6) {
+    if ((Number(parsed?.version) || 1) < 7) {
       await fs.writeFile(PORTFOLIO_FILE, JSON.stringify(sanitized, null, 2), 'utf8');
     }
     return sanitized;
@@ -149,7 +151,7 @@ export async function readPortfolio() {
 
 export async function writePortfolio(payload) {
   await fs.mkdir(config.dataDir, { recursive: true });
-  const sanitized = sanitizePortfolio({ ...payload, version: 6 });
+  const sanitized = sanitizePortfolio({ ...payload, version: 7 });
   await fs.writeFile(PORTFOLIO_FILE, JSON.stringify(sanitized, null, 2), 'utf8');
   return sanitized;
 }

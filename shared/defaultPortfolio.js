@@ -1,5 +1,5 @@
 export const DEFAULT_PORTFOLIO_DATA = {
-  version: 6,
+  version: 7,
   updatedAt: '2026-12-12T00:00:00.000Z',
   profile: {
     name: 'Chandra Mouli K A',
@@ -18,6 +18,8 @@ export const DEFAULT_PORTFOLIO_DATA = {
       offsetX: 50,
       offsetY: 50,
     },
+    resumePdfUrl: '',
+    resumePdfName: '',
   },
   sectionTitles: {
     education: 'Education',

@@ -1,12 +1,22 @@
 import React, { useRef, useState } from 'react';
-import { ImagePlus, RotateCcw, Trash2 } from 'lucide-react';
-import { uploadImageFile } from '../../lib/portfolioStore.js';
+import {
+  ExternalLink,
+  FileText,
+  FileUp,
+  ImagePlus,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react';
+import { uploadImageFile, uploadResumePdf } from '../../lib/portfolioStore.js';
 import { ProfilePortrait } from '../ProfilePortrait.jsx';
 
 export function ProfileEditor({ profile, onChange }) {
   const fileInputRef = useRef(null);
+  const resumeInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [uploadingResume, setUploadingResume] = useState(false);
+  const [resumeError, setResumeError] = useState('');
 
   const updateField = (key, value) => {
     onChange({ ...profile, [key]: value });
@@ -38,7 +48,28 @@ export function ProfileEditor({ profile, onChange }) {
     }
   }
 
+  async function handleResumeSelect(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setResumeError('');
+    setUploadingResume(true);
+    try {
+      const result = await uploadResumePdf(file);
+      onChange({
+        ...profile,
+        resumePdfUrl: result.url,
+        resumePdfName: result.name || file.name,
+      });
+    } catch (err) {
+      setResumeError(err.message || 'Resume PDF upload failed.');
+    } finally {
+      setUploadingResume(false);
+      e.target.value = '';
+    }
+  }
+
   const framing = profile.photoFraming || { zoom: 1, offsetX: 50, offsetY: 50 };
+  const hasCustomResume = Boolean(profile.resumePdfUrl);
 
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
@@ -166,6 +197,111 @@ export function ProfileEditor({ profile, onChange }) {
                 />
               </label>
             </div>
+          )}
+        </div>
+
+        {/* Resume PDF Uploader */}
+        <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
+          <div className="flex items-center gap-2">
+            <FileText className="h-4 w-4 text-blueprint" />
+            <h3 className="font-display text-sm font-bold text-ink">
+              Resume PDF
+            </h3>
+          </div>
+          <p className="mt-1 text-xs text-muted">
+            Upload a new PDF or paste a PDF URL to replace the Resume shown at{' '}
+            <code className="font-mono text-[11px]">/resume</code>.
+          </p>
+
+          <div className="mt-3 rounded-lg border border-line bg-slate-50 px-3 py-2 text-xs">
+            <p className="font-mono text-[10px] uppercase tracking-wider text-muted">
+              Current Resume Source
+            </p>
+            <p className="mt-0.5 truncate font-medium text-ink">
+              {hasCustomResume
+                ? profile.resumePdfName || 'Custom Uploaded PDF'
+                : 'Built-in Resume Page (Default)'}
+            </p>
+          </div>
+
+          <input
+            ref={resumeInputRef}
+            type="file"
+            accept="application/pdf,.pdf"
+            onChange={handleResumeSelect}
+            className="hidden"
+          />
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => resumeInputRef.current?.click()}
+              disabled={uploadingResume}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+            >
+              <FileUp className="h-3.5 w-3.5" />
+              {uploadingResume ? 'Uploading PDF...' : 'Upload Resume PDF'}
+            </button>
+
+            {hasCustomResume && (
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...profile,
+                    resumePdfUrl: '',
+                    resumePdfName: '',
+                  })
+                }
+                className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Use Default
+              </button>
+            )}
+          </div>
+
+          {resumeError && (
+            <p className="mt-2 text-xs text-red-600">{resumeError}</p>
+          )}
+
+          <div className="mt-3">
+            <label className="block font-mono text-[10px] uppercase tracking-wider text-muted">
+              Or Resume PDF URL
+            </label>
+            <input
+              type="text"
+              value={
+                profile.resumePdfUrl?.startsWith('data:')
+                  ? ''
+                  : profile.resumePdfUrl || ''
+              }
+              onChange={(e) =>
+                onChange({
+                  ...profile,
+                  resumePdfUrl: e.target.value,
+                  resumePdfName: e.target.value ? 'External PDF Link' : '',
+                })
+              }
+              placeholder={
+                profile.resumePdfUrl?.startsWith('data:')
+                  ? 'Uploaded PDF embedded (paste URL to override)'
+                  : 'https://.../resume.pdf'
+              }
+              className="mt-1 w-full rounded-lg border border-line px-3 py-1.5 text-xs text-ink outline-none focus:border-blueprint"
+            />
+          </div>
+
+          {hasCustomResume && (
+            <a
+              href="/resume"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-blueprint hover:underline"
+            >
+              <span>Preview on /resume</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
           )}
         </div>
       </div>

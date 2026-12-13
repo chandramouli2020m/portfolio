@@ -1,7 +1,7 @@
 import { DEFAULT_PORTFOLIO_DATA } from '../../shared/defaultPortfolio.js';
 
-const STORAGE_KEY = 'chandra_mouli_portfolio_v6';
-const SYNC_CHANNEL = 'chandra_mouli_portfolio_sync_v6';
+const STORAGE_KEY = 'chandra_mouli_portfolio_v7';
+const SYNC_CHANNEL = 'chandra_mouli_portfolio_sync_v7';
 
 function cloneDefault() {
   return JSON.parse(JSON.stringify(DEFAULT_PORTFOLIO_DATA));
@@ -14,7 +14,7 @@ export function loadCachedPortfolio() {
     const parsed = JSON.parse(raw);
     if (
       parsed &&
-      Number(parsed.version) >= 6 &&
+      Number(parsed.version) >= 7 &&
       parsed.profile &&
       Array.isArray(parsed.projects)
     ) {
@@ -87,7 +87,7 @@ export async function publishPortfolio(data) {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
-    body: JSON.stringify({ ...data, version: 6 }),
+    body: JSON.stringify({ ...data, version: 7 }),
   });
   const payload = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -123,6 +123,21 @@ export async function uploadImageFile(file) {
     throw new Error(payload.error || 'Image upload failed.');
   }
   return payload.url;
+}
+
+export async function uploadResumePdf(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+  const res = await fetch('/api/upload-resume', {
+    method: 'POST',
+    credentials: 'include',
+    body: formData,
+  });
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(payload.error || 'Resume PDF upload failed.');
+  }
+  return { url: payload.url, name: payload.name || file.name };
 }
 
 async function postJson(url, body) {
