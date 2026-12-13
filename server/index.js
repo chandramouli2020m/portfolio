@@ -26,6 +26,14 @@ fs.mkdirSync(config.uploadsDir, { recursive: true });
 
 const app = express();
 app.use(express.json({ limit: '10mb' }));
+app.use(async (_req, _res, next) => {
+  try {
+    await ensureInitialized();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
 
 const loginFailures = new Map();
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
@@ -304,25 +312,38 @@ app.post('/api/auth/reset-password', async (req, res) => {
   }
 });
 
-if (fs.existsSync(config.distDir)) {
-  app.use(express.static(config.distDir));
-  app.get('*', (req, res, next) => {
-    if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) {
-      return next();
-    }
-    return res.sendFile(path.join(config.distDir, 'index.html'));
-  });
+let initPromise = null;
+export function ensureInitialized() {
+  if (!initPromise) {
+    initPromise = (async () => {
+      await ensureAuthInitialized();
+      await readPortfolio();
+    })();
+  }
+  return initPromise;
 }
 
-async function start() {
-  await ensureAuthInitialized();
-  await readPortfolio();
-  app.listen(config.port, () => {
-    console.log(`Portfolio API server running on http://localhost:${config.port}`);
-  });
+if (!config.isVercel) {
+  if (fs.existsSync(config.distDir)) {
+    app.use(express.static(config.distDir));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) {
+        return next();
+      }
+      return res.sendFile(path.join(config.distDir, 'index.html'));
+    });
+  }
+
+  ensureInitialized()
+    .then(() => {
+      app.listen(config.port, () => {
+        console.log(`Portfolio API server running on http://localhost:${config.port}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to start server:', err);
+      process.exit(1);
+    });
 }
 
-start().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+export default app;
